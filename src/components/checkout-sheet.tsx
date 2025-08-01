@@ -19,7 +19,7 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
 import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mail } from 'lucide-react';
 import { Separator } from './ui/separator';
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 
 
@@ -34,12 +34,12 @@ function SubmitButton() {
       {pending ? (
         <>
           <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-          <span>Calculating...</span>
+          <span>Calculando...</span>
         </>
       ) : (
         <>
           <Sparkles className="mr-2 h-4 w-4" />
-          <span>Show Delivery Route</span>
+          <span>Estimar y Guardar</span>
         </>
       )}
     </Button>
@@ -52,6 +52,8 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
   const [state, formAction] = useFormState(getDeliveryEstimateWithCart, initialState);
   const [googlePayClient, setGooglePayClient] = useState<google.payments.api.PaymentsClient | null>(null);
   const { toast } = useToast();
+  const googlePayButtonContainer = useRef<HTMLDivElement>(null);
+
 
   const onPaymentSuccess = useCallback(() => {
     toast({
@@ -72,8 +74,8 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  useEffect(() => {
-    if (!googlePayClient) {
+  const createGooglePayButton = useCallback(() => {
+    if (!googlePayClient || !googlePayButtonContainer.current) {
       return;
     }
 
@@ -102,7 +104,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     googlePayClient
       .isReadyToPay(Object.assign({}, baseRequest, { allowedPaymentMethods }))
       .then(function (response) {
-        if (response.result) {
+        if (response.result && googlePayButtonContainer.current) {
           const button = googlePayClient.createButton({
             onClick: () => {
               const paymentDataRequest = Object.assign({}, baseRequest);
@@ -118,7 +120,6 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                 merchantName: 'Boadilla Box Delivery',
               };
               googlePayClient.loadPaymentData(paymentDataRequest).then(function(paymentData){
-                // For demo purposes, we'll just log the payment data and simulate success.
                 console.log('Payment successful', paymentData);
                 onPaymentSuccess();
               }).catch(function(err){
@@ -133,17 +134,22 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
             buttonColor: 'default',
             buttonType: 'pay',
           });
-          const buttonContainer = document.getElementById('google-pay-button-container');
-          if (buttonContainer) {
-            buttonContainer.innerHTML = '';
-            buttonContainer.appendChild(button);
-          }
+          googlePayButtonContainer.current.innerHTML = '';
+          googlePayButtonContainer.current.appendChild(button);
         }
       })
       .catch(function (err) {
         console.error('Error checking Google Pay readiness', err);
+        if (googlePayButtonContainer.current) {
+          googlePayButtonContainer.current.innerHTML = '<p class="text-sm text-destructive">Could not load Google Pay.</p>';
+        }
       });
   }, [googlePayClient, totalPrice, onPaymentSuccess, toast]);
+
+  useEffect(() => {
+    createGooglePayButton();
+  }, [createGooglePayButton]);
+
 
   return (
     <Sheet>
@@ -156,6 +162,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
           </SheetDescription>
         </SheetHeader>
         <ScrollArea className="flex-1">
+        <form action={formAction}>
         <div className="px-6 py-4 space-y-8">
             {/* Order Summary */}
             <div>
@@ -176,6 +183,17 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
             </div>
 
             <Separator />
+
+             {/* Contact Info */}
+             <div>
+              <h3 className="text-lg font-semibold mb-4">Contact Information</h3>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input name="contactInfo" placeholder="Email or phone number for confirmation" className="pl-10" required />
+                </div>
+            </div>
+
+            <Separator />
             
             {/* Delivery Estimation */}
             <div>
@@ -183,7 +201,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
               <p className="text-sm text-muted-foreground mb-4">
                 Enter your address in Boadilla to see the delivery route on the map.
               </p>
-              <form action={formAction} className="space-y-4">
+              <div className="space-y-4">
                 <div className="relative">
                   <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input name="deliveryAddress" placeholder="e.g., Av. Siglo XXI, Boadilla del Monte" className="pl-10" required />
@@ -192,7 +210,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                     <p className="text-sm text-destructive">{state.errors.deliveryAddress[0]}</p>
                 )}
                 <SubmitButton />
-              </form>
+              </div>
               {state.mapUrl && (
                 <div className="mt-4 space-y-4">
                   <div className="rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
@@ -205,12 +223,6 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                         src={state.mapUrl}>
                       </iframe>
                   </div>
-                  {state.travelTime && (
-                    <div className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground bg-secondary p-3 rounded-lg">
-                      <Clock className="h-4 w-4" />
-                      <span>Estimated delivery time: <b>{state.travelTime} minutes</b></span>
-                    </div>
-                  )}
                 </div>
               )}
                {state.message && !state.mapUrl && state.message !== "Success" && (
@@ -222,26 +234,16 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
 
             <Separator />
 
-            {/* Contact Info */}
-            <div>
-              <h3 className="text-lg font-semibold mb-4">Contact Information</h3>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input name="contactInfo" placeholder="Email or phone number for confirmation" className="pl-10" required />
-                </div>
-            </div>
-
-            <Separator />
-
             {/* Payment */}
             <div>
                 <h3 className="text-lg font-semibold mb-4">Payment</h3>
-                <div id="google-pay-button-container" className="flex justify-center items-center h-14">
+                <div ref={googlePayButtonContainer} id="google-pay-button-container" className="flex justify-center items-center h-14">
                    {/* Google Pay button will be inserted here */}
                    <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                 </div>
             </div>
           </div>
+          </form>
         </ScrollArea>
         <SheetFooter className="px-6 py-4 border-t bg-background">
           <p className="text-xs text-muted-foreground text-center">
