@@ -6,6 +6,8 @@ import { Button } from './ui/button';
 import { Separator } from './ui/separator';
 import { Download, MailCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 interface OrderConfirmationProps {
     order: OrderDetails;
@@ -15,33 +17,19 @@ interface OrderConfirmationProps {
 export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
 
     const handleDownload = () => {
-        const ticketLines = [
-            `Boadilla Box Delivery - Receipt`,
-            `=================================`,
-            `Ticket Number: ${order.ticketNumber}`,
-            `Date: ${order.purchaseDate.toLocaleString()}`,
-            `Contact: ${order.contactInfo}`,
-            `=================================`,
-            `Items:`,
-            ...order.items.map(item => `  - ${item.quantity} x ${item.product.name} @ $${item.product.price.toFixed(2)} = $${(item.quantity * item.product.price).toFixed(2)}`),
-            `---------------------------------`,
-            `Subtotal: $${order.subtotal.toFixed(2)}`,
-            `IVA (21%): $${order.iva.toFixed(2)}`,
-            `Total: $${order.total.toFixed(2)}`,
-            `=================================`,
-            `Thank you for your purchase!`
-        ];
+        const receiptElement = document.getElementById('receipt-content');
+        if (!receiptElement) return;
 
-        const ticketText = ticketLines.join('\n');
-        const blob = new Blob([ticketText], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = `receipt-${order.ticketNumber}.txt`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
+        html2canvas(receiptElement, { scale: 2 }).then(canvas => {
+            const imgData = canvas.toDataURL('image/png');
+            const pdf = new jsPDF({
+                orientation: 'portrait',
+                unit: 'pt',
+                format: [canvas.width, canvas.height]
+            });
+            pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+            pdf.save(`receipt-${order.ticketNumber}.pdf`);
+        });
     };
 
     return (
@@ -63,39 +51,42 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
                     </div>
                 </div>
 
-                <div className="space-y-4">
-                    <div className="text-center">
-                        <h3 className="text-lg font-semibold">Receipt: {order.ticketNumber}</h3>
-                        <p className="text-sm text-muted-foreground">{order.purchaseDate.toLocaleString()}</p>
-                    </div>
-                    <div className="border rounded-lg p-4 space-y-2">
-                        {order.items.map(item => (
-                            <div key={item.product.id} className="flex justify-between items-center text-sm">
-                                <span className="text-muted-foreground">{item.quantity} x {item.product.name}</span>
-                                <span>${(item.product.price * item.quantity).toFixed(2)}</span>
+                <div id="receipt-content" className="p-4 bg-white text-black">
+                    <div className="space-y-4">
+                        <div className="text-center">
+                            <h3 className="text-lg font-semibold">Receipt: {order.ticketNumber}</h3>
+                            <p className="text-sm text-muted-foreground">{order.purchaseDate.toLocaleString()}</p>
+                        </div>
+                        <div className="border rounded-lg p-4 space-y-2">
+                            {order.items.map(item => (
+                                <div key={item.product.id} className="flex justify-between items-center text-sm">
+                                    <span className="text-muted-foreground">{item.quantity} x {item.product.name}</span>
+                                    <span>${(item.product.price * item.quantity).toFixed(2)}</span>
+                                </div>
+                            ))}
+                            <Separator />
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">Subtotal</span>
+                                <span>${order.subtotal.toFixed(2)}</span>
                             </div>
-                        ))}
-                        <Separator />
-                        <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">Subtotal</span>
-                            <span>${order.subtotal.toFixed(2)}</span>
-                        </div>
-                        <div className="flex justify-between text-sm">
-                            <span className="text-muted-foreground">IVA (21%)</span>
-                            <span>${order.iva.toFixed(2)}</span>
-                        </div>
-                        <Separator />
-                        <div className="flex justify-between font-bold text-base">
-                            <span>Total</span>
-                            <span>${order.total.toFixed(2)}</span>
+                            <div className="flex justify-between text-sm">
+                                <span className="text-muted-foreground">IVA (21%)</span>
+                                <span>${order.iva.toFixed(2)}</span>
+                            </div>
+                            <Separator />
+                            <div className="flex justify-between font-bold text-base">
+                                <span>Total</span>
+                                <span>${order.total.toFixed(2)}</span>
+                            </div>
                         </div>
                     </div>
                 </div>
 
+
                 <DialogFooter className="sm:justify-between pt-4 flex-row space-x-2">
                      <Button onClick={handleDownload} variant="outline" className="w-full">
                         <Download className="mr-2 h-4 w-4" />
-                        Download
+                        Download PDF
                     </Button>
                     <Button onClick={onClose} className="w-full">
                         OK
