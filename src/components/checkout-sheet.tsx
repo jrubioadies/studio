@@ -61,7 +61,6 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
   const paymentSectionRef = useRef<HTMLDivElement>(null);
   const [isAddressConfirmed, setAddressConfirmed] = useState(false);
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   const onPaymentSuccess = useCallback(async () => {
     
@@ -213,17 +212,14 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     return (
         <OrderConfirmation 
             order={orderDetails} 
-            onClose={() => {
-                setOrderDetails(null);
-                setIsSheetOpen(false);
-            }} 
+            onClose={() => setOrderDetails(null)} 
         />
     );
   }
 
   return (
-    <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-      <SheetTrigger asChild onClick={() => setIsSheetOpen(true)}>{children}</SheetTrigger>
+    <Sheet>
+      <SheetTrigger asChild>{children}</SheetTrigger>
       <SheetContent className="w-full sm:max-w-2xl flex flex-col">
         <SheetHeader className="px-6 pt-6">
           <SheetTitle className="text-2xl font-headline">Checkout</SheetTitle>
@@ -343,5 +339,3 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
-    
