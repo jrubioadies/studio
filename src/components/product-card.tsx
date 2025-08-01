@@ -50,19 +50,19 @@ export default function ProductCard({product}: ProductCardProps) {
           />
            <div className="absolute top-2 right-2 h-6 w-6 rounded-full" style={{backgroundColor: product.colorHex}} />
         </div>
-        <div className="p-4">
-        <CardTitle className="text-xl font-headline tracking-tight">{product.name}</CardTitle>
+        <div className="p-3">
+        <CardTitle className="text-base font-headline tracking-tight h-10 line-clamp-2">{product.name}</CardTitle>
         </div>
       </CardHeader>
-      <CardContent className="flex-grow p-4 pt-0">
-        <p className="text-muted-foreground">{product.description}</p>
+      <CardContent className="flex-grow p-3 pt-0">
+        <p className="text-muted-foreground text-sm line-clamp-2 h-10">{product.description}</p>
       </CardContent>
-      <CardFooter className="flex flex-col items-start gap-4 p-4 pt-0">
-        <p className="text-2xl font-semibold font-headline">
+      <CardFooter className="flex flex-col items-start gap-3 p-3 pt-0">
+        <p className="text-xl font-semibold font-headline">
           ${product.price.toFixed(2)}
         </p>
-        <div className="flex w-full items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
+        <div className="flex w-full items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
             <Button
               variant="outline"
               size="icon"
@@ -71,7 +71,7 @@ export default function ProductCard({product}: ProductCardProps) {
             >
               <Minus className="h-4 w-4" />
             </Button>
-            <span className="w-10 text-center font-bold">{quantity}</span>
+            <span className="w-8 text-center font-bold text-sm">{quantity}</span>
             <Button
               variant="outline"
               size="icon"
@@ -81,9 +81,9 @@ export default function ProductCard({product}: ProductCardProps) {
               <Plus className="h-4 w-4" />
             </Button>
           </div>
-          <Button onClick={handleAddToCart} className="flex-1">
+          <Button onClick={handleAddToCart} size="sm" className="flex-1">
             <ShoppingCart className="mr-2 h-4 w-4" />
-            Add to Cart
+            Add
           </Button>
         </div>
       </CardFooter>
