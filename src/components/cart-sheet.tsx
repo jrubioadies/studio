@@ -1,4 +1,3 @@
-
 'use client';
 
 import {useCart} from '@/hooks/use-cart';
@@ -27,7 +26,6 @@ export function CartSheet() {
     isInitialized,
     clearCart,
   } = useCart();
-  const [isCheckoutOpen, setCheckoutOpen] = useState(false);
 
   return (
     <Sheet>
