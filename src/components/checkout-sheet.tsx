@@ -23,7 +23,7 @@ import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mai
 import { Separator } from './ui/separator';
 import React from 'react';
 import { useToast } from '@/hooks/use-toast';
-import type { OrderDetails } from '@/types';
+import type { OrderDetails, CartItem } from '@/types';
 import { sendReceipt } from '@/ai/flows/send-receipt-flow';
 
 
@@ -50,6 +50,81 @@ function SubmitButton() {
   );
 }
 
+interface CheckoutFormProps {
+    items: CartItem[];
+    totalPrice: number;
+    onAddressConfirmed: (mapUrl: string, contactInfo: string) => void;
+}
+
+function CheckoutForm({ items, totalPrice, onAddressConfirmed }: CheckoutFormProps) {
+    const getDeliveryEstimateWithCart = getDeliveryEstimate.bind(null, items);
+    const [state, formAction] = useActionState(getDeliveryEstimateWithCart, initialState);
+    
+    useEffect(() => {
+        if (state.message === 'Success' && state.mapUrl && state.contactInfo) {
+            onAddressConfirmed(state.mapUrl, state.contactInfo);
+        }
+    }, [state, onAddressConfirmed]);
+
+    return (
+        <form action={formAction} className="space-y-8">
+            <div>
+            <h3 className="text-lg font-semibold mb-4">Información de Contacto y Envío</h3>
+                <div className="space-y-4">
+                    <div className="relative">
+                        <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input name="contactInfo" placeholder="Email o teléfono para confirmación" className="pl-10" required />
+                         {state.errors?.contactInfo && (
+                            <p className="text-sm text-destructive mt-1">{state.errors.contactInfo[0]}</p>
+                        )}
+                    </div>
+                    <div className="relative">
+                        <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                        <Input name="deliveryAddress" placeholder="e.g., Av. Siglo XXI, Boadilla del Monte" className="pl-10" required />
+                         {state.errors?.deliveryAddress && (
+                            <p className="text-sm text-destructive mt-1">{state.errors.deliveryAddress[0]}</p>
+                        )}
+                    </div>
+                    <SubmitButton />
+                </div>
+            </div>
+            
+            {state.message === 'Success' && state.mapUrl && state.contactInfo && (
+                <div className="mt-4 p-4 rounded-lg bg-green-500/10 border border-green-500/30">
+                    <div className="flex items-center gap-3">
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                        <p className="text-sm font-semibold text-green-700">
+                          Dirección confirmada. Puede proceder al pago.
+                        </p>
+                    </div>
+                </div>
+            )}
+
+            {state.mapUrl && (
+                <div className="mt-4 space-y-4">
+                <div className="rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
+                    <iframe
+                        width="100%"
+                        height="100%"
+                        style={{ border: 0 }}
+                        loading="lazy"
+                        allowFullScreen
+                        src={state.mapUrl}>
+                    </iframe>
+                </div>
+                </div>
+            )}
+
+            {state.message && !state.mapUrl && state.message !== "Success" && (
+                <div className="mt-4 p-4 rounded-lg bg-destructive/10">
+                    <p className="text-sm font-semibold text-destructive">{state.message}</p>
+                </div>
+            )}
+        </form>
+    );
+}
+
+
 interface CheckoutSheetProps {
     children: ReactNode;
     onPaymentSuccess: (orderDetails: OrderDetails) => void;
@@ -57,14 +132,21 @@ interface CheckoutSheetProps {
 
 export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps) {
   const { items, totalPrice } = useCart();
-  const getDeliveryEstimateWithCart = getDeliveryEstimate.bind(null, items);
-  const [state, formAction] = useActionState(getDeliveryEstimateWithCart, initialState);
   const [googlePayClient, setGooglePayClient] = useState<google.payments.api.PaymentsClient | null>(null);
   const { toast } = useToast();
   const googlePayButtonContainer = useRef<HTMLDivElement>(null);
   const paymentSectionRef = useRef<HTMLDivElement>(null);
   const [isAddressConfirmed, setAddressConfirmed] = useState(false);
+  const [confirmedContact, setConfirmedContact] = useState('');
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+
+  const handleAddressConfirmed = useCallback((mapUrl: string, contactInfo: string) => {
+    setAddressConfirmed(true);
+    setConfirmedContact(contactInfo);
+    setTimeout(() => {
+        paymentSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 100);
+  }, []);
 
   const handlePayment = useCallback(async () => {
     const ticketNumber = `BBD-${Date.now().toString().slice(-6)}`;
@@ -80,7 +162,7 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
         subtotal,
         iva,
         total,
-        contactInfo: state.contactInfo || '',
+        contactInfo: confirmedContact,
     };
     
     // Pass order details to parent and close the sheet
@@ -107,7 +189,7 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
             variant: 'destructive'
         });
     }
-  }, [toast, items, totalPrice, state.contactInfo, onPaymentSuccess]);
+  }, [toast, items, totalPrice, confirmedContact, onPaymentSuccess]);
 
 
   useEffect(() => {
@@ -195,19 +277,8 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
   }, [googlePayClient, totalPrice, handlePayment, toast, isAddressConfirmed]);
 
   useEffect(() => {
-    if (state.message === 'Success' && state.mapUrl) {
-      setAddressConfirmed(true);
-      setTimeout(() => {
-        paymentSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 100);
-    } else {
-      setAddressConfirmed(false);
-    }
-  }, [state]);
-
-  useEffect(() => {
     createGooglePayButton();
-  }, [createGooglePayButton, isAddressConfirmed]);
+  }, [createGooglePayButton]);
 
   return (
     <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
@@ -222,7 +293,6 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
         <ScrollArea className="flex-1">
         
         <div className="px-6 py-4 space-y-8">
-            {/* Order Summary */}
             <div className="p-4 border rounded-lg bg-card space-y-3">
               <h3 className="text-lg font-semibold mb-4">Resumen del pedido</h3>
               <div className="space-y-3">
@@ -250,66 +320,11 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
             </div>
 
             <Separator />
-
-             <form action={formAction} className="space-y-8">
-                {/* Contact & Delivery */}
-                <div>
-                <h3 className="text-lg font-semibold mb-4">Información de Contacto y Envío</h3>
-                    <div className="space-y-4">
-                        <div className="relative">
-                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input name="contactInfo" placeholder="Email o teléfono para confirmación" className="pl-10" required />
-                             {state.errors?.contactInfo && (
-                                <p className="text-sm text-destructive mt-1">{state.errors.contactInfo[0]}</p>
-                            )}
-                        </div>
-                        <div className="relative">
-                            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input name="deliveryAddress" placeholder="e.g., Av. Siglo XXI, Boadilla del Monte" className="pl-10" required />
-                             {state.errors?.deliveryAddress && (
-                                <p className="text-sm text-destructive mt-1">{state.errors.deliveryAddress[0]}</p>
-                            )}
-                        </div>
-                        <SubmitButton />
-                    </div>
-                </div>
-                
-                {state.message === 'Success' && state.mapUrl && state.contactInfo && (
-                    <div className="mt-4 p-4 rounded-lg bg-green-500/10 border border-green-500/30">
-                        <div className="flex items-center gap-3">
-                            <CheckCircle className="h-5 w-5 text-green-500" />
-                            <p className="text-sm font-semibold text-green-700">
-                              Dirección confirmada. Puede proceder al pago.
-                            </p>
-                        </div>
-                    </div>
-                )}
-
-                {state.mapUrl && (
-                    <div className="mt-4 space-y-4">
-                    <div className="rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
-                        <iframe
-                            width="100%"
-                            height="100%"
-                            style={{ border: 0 }}
-                            loading="lazy"
-                            allowFullScreen
-                            src={state.mapUrl}>
-                        </iframe>
-                    </div>
-                    </div>
-                )}
-
-                {state.message && !state.mapUrl && state.message !== "Success" && (
-                    <div className="mt-4 p-4 rounded-lg bg-destructive/10">
-                        <p className="text-sm font-semibold text-destructive">{state.message}</p>
-                    </div>
-                )}
-            </form>
+            
+            <CheckoutForm items={items} totalPrice={totalPrice} onAddressConfirmed={handleAddressConfirmed} />
 
             <Separator />
 
-            {/* Payment */}
             <div ref={paymentSectionRef}>
                 <h3 className="text-lg font-semibold mb-4">Pago</h3>
                 {!isAddressConfirmed && (
