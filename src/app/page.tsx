@@ -8,7 +8,9 @@ export default function Home() {
   const { products } = useProducts();
   
   // Only show products that do not have a placeholder image
-  const visibleProducts = products.filter(p => !p.image.startsWith('https://placehold.co'));
+  const visibleProducts = Array.isArray(products) 
+    ? products.filter(p => p.image && !p.image.startsWith('https://placehold.co'))
+    : [];
 
   return (
     <div className="flex flex-col min-h-screen">
