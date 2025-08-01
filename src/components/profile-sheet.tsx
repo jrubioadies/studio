@@ -23,7 +23,7 @@ import type { OrderDetails } from '@/types';
 import { products } from '@/lib/products';
 import { Separator } from './ui/separator';
 import { auth } from '@/lib/firebase';
-import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, type User } from "firebase/auth";
+import { GoogleAuthProvider, signInWithRedirect, signOut, onAuthStateChanged, getRedirectResult, type User } from "firebase/auth";
 
 const mockOrders: OrderDetails[] = [
     {
@@ -54,18 +54,27 @@ const mockOrders: OrderDetails[] = [
 
 export function ProfileSheet() {
   const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      setLoading(false);
     });
     return () => unsubscribe();
+  }, []);
+
+  useEffect(() => {
+    getRedirectResult(auth)
+      .catch((error) => {
+        console.error("Error getting redirect result:", error);
+      });
   }, []);
 
   const handleGoogleLogin = async () => {
     const provider = new GoogleAuthProvider();
     try {
-      await signInWithPopup(auth, provider);
+      await signInWithRedirect(auth, provider);
     } catch (error) {
       console.error("Error during Google sign-in:", error);
     }
@@ -91,14 +100,14 @@ export function ProfileSheet() {
       <SheetContent className="w-full sm:max-w-md flex flex-col">
         <SheetHeader className="px-6 pt-6">
           <SheetTitle className="text-2xl font-headline">
-            {user ? `Welcome, ${user.displayName?.split(' ')[0]}` : 'Login'}
+            {loading ? 'Loading...' : user ? `Welcome, ${user.displayName?.split(' ')[0]}` : 'Login'}
           </SheetTitle>
            <SheetDescription>
-            {user ? 'View your order history and manage your account.' : 'Log in to see your order history.'}
+            {loading ? 'Checking authentication status...' : user ? 'View your order history and manage your account.' : 'Log in to see your order history.'}
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto p-6">
-            {user ? (
+            {user && !loading && (
                 <div>
                     <h3 className="text-lg font-semibold mb-4 flex items-center"><History className="mr-2 h-5 w-5"/>Order History</h3>
                      <Accordion type="single" collapsible className="w-full">
@@ -134,7 +143,8 @@ export function ProfileSheet() {
                         ))}
                     </Accordion>
                 </div>
-            ) : (
+            )}
+            {!user && !loading && (
                  <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
                     <div className="rounded-full bg-secondary p-4">
                         <Package className="h-12 w-12 text-muted-foreground" />
@@ -145,6 +155,11 @@ export function ProfileSheet() {
                     </p>
                 </div>
             )}
+            {loading && (
+              <div className="flex h-full items-center justify-center">
+                <p>Loading user...</p>
+              </div>
+            )}
         </div>
         <SheetFooter className="px-6 py-4 border-t bg-background">
             {user ? (
@@ -153,7 +168,7 @@ export function ProfileSheet() {
                     Log Out
                 </Button>
             ) : (
-                <Button className="w-full" onClick={handleGoogleLogin}>
+                <Button className="w-full" onClick={handleGoogleLogin} disabled={loading}>
                     <LogIn className="mr-2 h-4 w-4" />
                     Sign in with Google
                 </Button>
