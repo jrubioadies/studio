@@ -17,7 +17,7 @@ import { useCart } from '@/hooks/use-cart';
 import type { ReactNode } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
-import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock } from 'lucide-react';
+import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock } from 'lucide-react';
 import { Separator } from './ui/separator';
 
 const initialState = {
@@ -97,15 +97,25 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                 <SubmitButton />
               </form>
               {state.mapUrl && (
-                <div className="mt-4 rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
-                    <iframe
-                      width="100%"
-                      height="100%"
-                      style={{ border: 0 }}
-                      loading="lazy"
-                      allowFullScreen
-                      src={state.mapUrl}>
-                    </iframe>
+                <div className="mt-4 space-y-4">
+                  <div className="rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
+                      <iframe
+                        width="100%"
+                        height="100%"
+                        style={{ border: 0 }}
+                        loading="lazy"
+                        allowFullScreen
+                        src={state.mapUrl}>
+                      </iframe>
+                  </div>
+                   {state.travelTime && (
+                    <div className="flex items-center justify-center p-3 rounded-lg bg-secondary text-secondary-foreground">
+                      <Clock className="mr-3 h-5 w-5 text-primary" />
+                      <p className="text-sm font-medium">
+                        Estimated Delivery Time: <span className="font-bold text-primary">{state.travelTime} minutes</span>
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
                {state.message && !state.mapUrl && state.message !== "Success" && (

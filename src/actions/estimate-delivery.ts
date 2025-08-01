@@ -2,6 +2,7 @@
 
 import {z} from 'zod';
 import type {CartItem} from '@/types';
+import { getTravelTime } from '@/services/traffic-service';
 
 const schema = z.object({
   deliveryAddress: z
@@ -12,6 +13,7 @@ const schema = z.object({
 export type FormState = {
   message: string;
   mapUrl?: string;
+  travelTime?: number;
   errors?: {
     deliveryAddress?: string[];
   };
@@ -50,7 +52,9 @@ export async function getDeliveryEstimate(
     }
   }
 
+  const travelTime = await getTravelTime(storeAddress, destinationAddress);
+
   const mapUrl = `https://www.google.com/maps/embed/v1/directions?key=${apiKey}&origin=${encodeURIComponent(storeAddress)}&destination=${encodeURIComponent(destinationAddress)}`;
 
-  return { message: 'Success', mapUrl };
+  return { message: 'Success', mapUrl, travelTime };
 }
