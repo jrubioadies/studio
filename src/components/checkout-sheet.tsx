@@ -23,7 +23,6 @@ import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mai
 import { Separator } from './ui/separator';
 import React from 'react';
 import { useToast } from '@/hooks/use-toast';
-import { OrderConfirmation } from './order-confirmation';
 import type { OrderDetails } from '@/types';
 import { sendReceipt } from '@/ai/flows/send-receipt-flow';
 
@@ -51,8 +50,13 @@ function SubmitButton() {
   );
 }
 
-export function CheckoutSheet({ children }: { children: ReactNode }) {
-  const { items, totalPrice, clearCart } = useCart();
+interface CheckoutSheetProps {
+    children: ReactNode;
+    onPaymentSuccess: (orderDetails: OrderDetails) => void;
+}
+
+export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps) {
+  const { items, totalPrice } = useCart();
   const getDeliveryEstimateWithCart = getDeliveryEstimate.bind(null, items);
   const [state, formAction] = useActionState(getDeliveryEstimateWithCart, initialState);
   const [googlePayClient, setGooglePayClient] = useState<google.payments.api.PaymentsClient | null>(null);
@@ -60,10 +64,9 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
   const googlePayButtonContainer = useRef<HTMLDivElement>(null);
   const paymentSectionRef = useRef<HTMLDivElement>(null);
   const [isAddressConfirmed, setAddressConfirmed] = useState(false);
-  const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
-  const onPaymentSuccess = useCallback(async () => {
-    
+  const handlePayment = useCallback(async () => {
     const ticketNumber = `BBD-${Date.now().toString().slice(-6)}`;
     const purchaseDate = new Date();
     const subtotal = totalPrice;
@@ -80,12 +83,10 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
         contactInfo: state.contactInfo || '',
     };
     
-    // Set order details to show confirmation immediately
-    setOrderDetails(newOrderDetails);
+    // Pass order details to parent and close the sheet
+    onPaymentSuccess(newOrderDetails);
+    setIsSheetOpen(false);
         
-    // Clear cart in the background
-    clearCart();
-
     // Send receipt in the background
     try {
         const result = await sendReceipt(newOrderDetails);
@@ -106,7 +107,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
             variant: 'destructive'
         });
     }
-  }, [toast, clearCart, items, totalPrice, state.contactInfo]);
+  }, [toast, items, totalPrice, state.contactInfo, onPaymentSuccess]);
 
 
   useEffect(() => {
@@ -168,7 +169,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
               };
               googlePayClient.loadPaymentData(paymentDataRequest).then(function(paymentData){
                 console.log('Payment successful', paymentData);
-                onPaymentSuccess();
+                handlePayment();
               }).catch(function(err){
                  console.error('Payment failed', err);
                  toast({
@@ -191,7 +192,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
           googlePayButtonContainer.current.innerHTML = '<p class="text-sm text-destructive">Could not load Google Pay.</p>';
         }
       });
-  }, [googlePayClient, totalPrice, onPaymentSuccess, toast, isAddressConfirmed]);
+  }, [googlePayClient, totalPrice, handlePayment, toast, isAddressConfirmed]);
 
   useEffect(() => {
     if (state.message === 'Success' && state.mapUrl) {
@@ -208,18 +209,9 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     createGooglePayButton();
   }, [createGooglePayButton, isAddressConfirmed]);
 
-  if(orderDetails) {
-    return (
-        <OrderConfirmation 
-            order={orderDetails} 
-            onClose={() => setOrderDetails(null)} 
-        />
-    );
-  }
-
   return (
-    <Sheet>
-      <SheetTrigger asChild>{children}</SheetTrigger>
+    <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+      <SheetTrigger asChild onClick={() => setIsSheetOpen(true)}>{children}</SheetTrigger>
       <SheetContent className="w-full sm:max-w-2xl flex flex-col">
         <SheetHeader className="px-6 pt-6">
           <SheetTitle className="text-2xl font-headline">Checkout</SheetTitle>

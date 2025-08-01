@@ -15,6 +15,8 @@ import {Minus, Package, Plus, ShoppingCart, Trash2} from 'lucide-react';
 import Image from 'next/image';
 import {useState} from 'react';
 import {CheckoutSheet} from './checkout-sheet';
+import { OrderConfirmation } from './order-confirmation';
+import type { OrderDetails } from '@/types';
 
 export function CartSheet() {
   const {
@@ -26,6 +28,20 @@ export function CartSheet() {
     isInitialized,
     clearCart,
   } = useCart();
+  const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
+
+  const handlePaymentSuccess = (details: OrderDetails) => {
+    setOrderDetails(details);
+    clearCart();
+  };
+  
+  const handleCloseConfirmation = () => {
+    setOrderDetails(null);
+  };
+
+  if (orderDetails) {
+    return <OrderConfirmation order={orderDetails} onClose={handleCloseConfirmation} />;
+  }
 
   return (
     <Sheet>
@@ -135,7 +151,7 @@ export function CartSheet() {
                 <span>Subtotal</span>
                 <span>${totalPrice.toFixed(2)}</span>
               </div>
-              <CheckoutSheet>
+              <CheckoutSheet onPaymentSuccess={handlePaymentSuccess}>
                  <Button size="lg" className="w-full">
                   Proceed to Checkout
                 </Button>

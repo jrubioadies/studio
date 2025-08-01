@@ -6,7 +6,6 @@ import { Button } from './ui/button';
 import { Separator } from './ui/separator';
 import { Download, MailCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './ui/dialog';
-import { useEffect } from 'react';
 
 interface OrderConfirmationProps {
     order: OrderDetails;
@@ -14,12 +13,6 @@ interface OrderConfirmationProps {
 }
 
 export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
-    useEffect(() => {
-        const timer = setTimeout(() => {
-            onClose();
-        }, 8000); 
-        return () => clearTimeout(timer);
-    }, [onClose]);
 
     const handleDownload = () => {
         const ticketLines = [
@@ -99,10 +92,13 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
                     </div>
                 </div>
 
-                <DialogFooter className="sm:justify-center pt-4">
-                     <Button onClick={handleDownload} className="w-full">
+                <DialogFooter className="sm:justify-between pt-4 flex-row space-x-2">
+                     <Button onClick={handleDownload} variant="outline" className="w-full">
                         <Download className="mr-2 h-4 w-4" />
-                        Download Receipt
+                        Download
+                    </Button>
+                    <Button onClick={onClose} className="w-full">
+                        OK
                     </Button>
                 </DialogFooter>
             </DialogContent>
