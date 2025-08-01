@@ -27,14 +27,28 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
         html2canvas(receiptElement, { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
             // Restore original color
             receiptElement.style.color = originalColor;
-
+            
             const imgData = canvas.toDataURL('image/png');
-            const pdf = new jsPDF({
-                orientation: 'portrait',
-                unit: 'pt',
-                format: [canvas.width, canvas.height]
-            });
-            pdf.addImage(imgData, 'PNG', 0, 0, canvas.width, canvas.height);
+            const pdf = new jsPDF('p', 'mm', 'a4'); // A4 size page of PDF
+            
+            const pdfWidth = pdf.internal.pageSize.getWidth();
+            const pdfHeight = pdf.internal.pageSize.getHeight();
+            
+            const canvasWidth = canvas.width;
+            const canvasHeight = canvas.height;
+            
+            const ratio = canvasWidth / canvasHeight;
+            const widthInPdf = pdfWidth;
+            const heightInPdf = widthInPdf / ratio;
+
+            // if height is greater than pdfHeight, it will be cropped.
+            // so we'll check and scale it if needed.
+            let finalHeight = heightInPdf;
+            if (heightInPdf > pdfHeight) {
+                finalHeight = pdfHeight;
+            }
+
+            pdf.addImage(imgData, 'PNG', 0, 0, widthInPdf, finalHeight);
             pdf.save(`receipt-${order.ticketNumber}.pdf`);
         });
     };
