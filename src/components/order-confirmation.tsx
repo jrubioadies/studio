@@ -20,7 +20,14 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
         const receiptElement = document.getElementById('receipt-content');
         if (!receiptElement) return;
 
-        html2canvas(receiptElement, { scale: 2 }).then(canvas => {
+        // Temporarily change text color to black for PDF generation
+        const originalColor = receiptElement.style.color;
+        receiptElement.style.color = 'black';
+
+        html2canvas(receiptElement, { scale: 2, backgroundColor: '#ffffff' }).then(canvas => {
+            // Restore original color
+            receiptElement.style.color = originalColor;
+
             const imgData = canvas.toDataURL('image/png');
             const pdf = new jsPDF({
                 orientation: 'portrait',
@@ -51,7 +58,7 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
                     </div>
                 </div>
 
-                <div id="receipt-content" className="p-4 bg-white text-black">
+                <div id="receipt-content" className="p-6 bg-background">
                     <div className="space-y-4">
                         <div className="text-center">
                             <h3 className="text-lg font-semibold">Receipt: {order.ticketNumber}</h3>
