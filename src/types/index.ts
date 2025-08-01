@@ -12,3 +12,13 @@ export type CartItem = {
   product: Product;
   quantity: number;
 };
+
+export type OrderDetails = {
+    ticketNumber: string;
+    purchaseDate: Date;
+    items: CartItem[];
+    subtotal: number;
+    iva: number;
+    total: number;
+    contactInfo: string;
+}

@@ -7,14 +7,17 @@ const schema = z.object({
   deliveryAddress: z
     .string()
     .min(10, {message: 'Please enter a valid address.'}),
+  contactInfo: z.string().min(1, { message: 'Please enter your contact information.'}),
 });
 
 export type FormState = {
   message: string;
   mapUrl?: string;
   travelTime?: number;
+  contactInfo?: string;
   errors?: {
     deliveryAddress?: string[];
+    contactInfo?: string[];
   };
 };
 
@@ -25,6 +28,7 @@ export async function getDeliveryEstimate(
 ): Promise<FormState> {
   const validatedFields = schema.safeParse({
     deliveryAddress: formData.get('deliveryAddress'),
+    contactInfo: formData.get('contactInfo'),
   });
 
   if (!validatedFields.success) {
@@ -53,5 +57,5 @@ export async function getDeliveryEstimate(
 
   const mapUrl = `https://www.google.com/maps/embed/v1/directions?key=${apiKey}&origin=${encodeURIComponent(storeAddress)}&destination=${encodeURIComponent(destinationAddress)}`;
 
-  return { message: 'Success', mapUrl };
+  return { message: 'Success', mapUrl, contactInfo: validatedFields.data.contactInfo };
 }

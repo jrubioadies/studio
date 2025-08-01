@@ -21,6 +21,8 @@ import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mai
 import { Separator } from './ui/separator';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
+import { OrderConfirmation } from './order-confirmation';
+import type { OrderDetails } from '@/types';
 
 
 const initialState = {
@@ -53,16 +55,35 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
   const [googlePayClient, setGooglePayClient] = useState<google.payments.api.PaymentsClient | null>(null);
   const { toast } = useToast();
   const googlePayButtonContainer = useRef<HTMLDivElement>(null);
+  const [isAddressConfirmed, setAddressConfirmed] = useState(false);
+  const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
 
 
   const onPaymentSuccess = useCallback(() => {
     toast({
       title: 'Payment Successful!',
       description: 'Your order has been placed.',
+      variant: 'default'
     });
+    
+    const ticketNumber = `BBD-${Date.now().toString().slice(-6)}`;
+    const purchaseDate = new Date();
+    const subtotal = totalPrice;
+    const iva = subtotal * 0.21;
+    const total = subtotal + iva;
+
+    setOrderDetails({
+        ticketNumber,
+        purchaseDate,
+        items,
+        subtotal,
+        iva,
+        total,
+        contactInfo: state.contactInfo || '',
+    });
+
     clearCart();
-    // Here you would typically redirect to an order confirmation page
-  }, [toast, clearCart]);
+  }, [toast, clearCart, items, totalPrice, state.contactInfo]);
 
 
   useEffect(() => {
@@ -75,7 +96,10 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
   }, []);
 
   const createGooglePayButton = useCallback(() => {
-    if (!googlePayClient || !googlePayButtonContainer.current) {
+    if (!googlePayClient || !googlePayButtonContainer.current || !isAddressConfirmed) {
+      if(googlePayButtonContainer.current) {
+        googlePayButtonContainer.current.innerHTML = '';
+      }
       return;
     }
 
@@ -111,7 +135,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
               paymentDataRequest.allowedPaymentMethods = allowedPaymentMethods;
               paymentDataRequest.transactionInfo = {
                 totalPriceStatus: 'FINAL',
-                totalPrice: totalPrice.toFixed(2),
+                totalPrice: (totalPrice * 1.21).toFixed(2),
                 currencyCode: 'USD',
                 countryCode: 'US',
               };
@@ -144,12 +168,37 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
           googlePayButtonContainer.current.innerHTML = '<p class="text-sm text-destructive">Could not load Google Pay.</p>';
         }
       });
-  }, [googlePayClient, totalPrice, onPaymentSuccess, toast]);
+  }, [googlePayClient, totalPrice, onPaymentSuccess, toast, isAddressConfirmed]);
+
+  useEffect(() => {
+    if (state.message === 'Success' && state.mapUrl) {
+      setAddressConfirmed(true);
+    } else {
+      setAddressConfirmed(false);
+    }
+  }, [state]);
 
   useEffect(() => {
     createGooglePayButton();
-  }, [createGooglePayButton]);
+  }, [createGooglePayButton, isAddressConfirmed]);
 
+  if(orderDetails) {
+    return (
+      <Sheet open={true} onOpenChange={() => setOrderDetails(null)}>
+        <SheetContent className="w-full sm:max-w-2xl flex flex-col">
+            <SheetHeader className="px-6 pt-6">
+                <SheetTitle className="text-2xl font-headline">Order Confirmed!</SheetTitle>
+                <SheetDescription>
+                    Thank you for your purchase. Here is your receipt.
+                </SheetDescription>
+            </SheetHeader>
+            <ScrollArea className="flex-1">
+                <OrderConfirmation order={orderDetails} />
+            </ScrollArea>
+        </SheetContent>
+      </Sheet>
+    )
+  }
 
   return (
     <Sheet>
@@ -162,7 +211,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
           </SheetDescription>
         </SheetHeader>
         <ScrollArea className="flex-1">
-        <form action={formAction}>
+        
         <div className="px-6 py-4 space-y-8">
             {/* Order Summary */}
             <div>
@@ -176,87 +225,93 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                 ))}
               </div>
               <Separator className="my-4" />
-              <div className="flex justify-between font-bold text-lg">
-                <span>Total</span>
+              <div className="flex justify-between font-bold text-base">
+                <span>Subtotal</span>
                 <span>${totalPrice.toFixed(2)}</span>
               </div>
-            </div>
-
-            <Separator />
-
-             {/* Contact Info */}
-             <div>
-              <h3 className="text-lg font-semibold mb-4">Contact Information</h3>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input name="contactInfo" placeholder="Email or phone number for confirmation" className="pl-10" required />
-                </div>
-            </div>
-
-            <Separator />
-            
-            {/* Delivery Estimation */}
-            <div>
-              <h3 className="text-lg font-semibold mb-2">Delivery Route</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                Enter your address in Boadilla to see the delivery route on the map.
-              </p>
-              <div className="space-y-4">
-                <div className="relative">
-                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input name="deliveryAddress" placeholder="e.g., Av. Siglo XXI, Boadilla del Monte" className="pl-10" required />
-                </div>
-                 {state.errors?.deliveryAddress && (
-                    <p className="text-sm text-destructive">{state.errors.deliveryAddress[0]}</p>
-                )}
-                <SubmitButton />
+              <div className="flex justify-between text-muted-foreground text-sm">
+                <span>IVA (21%)</span>
+                <span>${(totalPrice * 0.21).toFixed(2)}</span>
               </div>
-              
-              {state.message === 'Success' && state.mapUrl && (
-                  <div className="mt-4 p-4 rounded-lg bg-green-500/10 border border-green-500/30">
-                    <div className="flex items-center gap-3">
-                        <CheckCircle className="h-5 w-5 text-green-500" />
-                        <p className="text-sm font-semibold text-green-700">
-                          Se ha enviado un correo confirmando la dirección.
-                        </p>
-                    </div>
-                  </div>
-              )}
-
-              {state.mapUrl && (
-                <div className="mt-4 space-y-4">
-                  <div className="rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
-                      <iframe
-                        width="100%"
-                        height="100%"
-                        style={{ border: 0 }}
-                        loading="lazy"
-                        allowFullScreen
-                        src={state.mapUrl}>
-                      </iframe>
-                  </div>
-                </div>
-              )}
-
-               {state.message && !state.mapUrl && state.message !== "Success" && (
-                 <div className="mt-4 p-4 rounded-lg bg-destructive/10">
-                    <p className="text-sm font-semibold text-destructive">{state.message}</p>
-                </div>
-               )}
+              <Separator className="my-2" />
+               <div className="flex justify-between font-bold text-lg">
+                <span>Total</span>
+                <span>${(totalPrice * 1.21).toFixed(2)}</span>
+              </div>
             </div>
+
+            <Separator />
+
+             <form action={formAction} className="space-y-8">
+                {/* Contact & Delivery */}
+                <div>
+                <h3 className="text-lg font-semibold mb-4">Contact & Delivery</h3>
+                    <div className="space-y-4">
+                        <div className="relative">
+                            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input name="contactInfo" placeholder="Email or phone for confirmation" className="pl-10" required />
+                             {state.errors?.contactInfo && (
+                                <p className="text-sm text-destructive mt-1">{state.errors.contactInfo[0]}</p>
+                            )}
+                        </div>
+                        <div className="relative">
+                            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                            <Input name="deliveryAddress" placeholder="e.g., Av. Siglo XXI, Boadilla del Monte" className="pl-10" required />
+                             {state.errors?.deliveryAddress && (
+                                <p className="text-sm text-destructive mt-1">{state.errors.deliveryAddress[0]}</p>
+                            )}
+                        </div>
+                        <SubmitButton />
+                    </div>
+                </div>
+                
+                {state.message === 'Success' && state.mapUrl && state.contactInfo && (
+                    <div className="mt-4 p-4 rounded-lg bg-green-500/10 border border-green-500/30">
+                        <div className="flex items-center gap-3">
+                            <CheckCircle className="h-5 w-5 text-green-500" />
+                            <p className="text-sm font-semibold text-green-700">
+                              Se ha enviado un correo a {state.contactInfo} confirmando la dirección.
+                            </p>
+                        </div>
+                    </div>
+                )}
+
+                {state.mapUrl && (
+                    <div className="mt-4 space-y-4">
+                    <div className="rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
+                        <iframe
+                            width="100%"
+                            height="100%"
+                            style={{ border: 0 }}
+                            loading="lazy"
+                            allowFullScreen
+                            src={state.mapUrl}>
+                        </iframe>
+                    </div>
+                    </div>
+                )}
+
+                {state.message && !state.mapUrl && state.message !== "Success" && (
+                    <div className="mt-4 p-4 rounded-lg bg-destructive/10">
+                        <p className="text-sm font-semibold text-destructive">{state.message}</p>
+                    </div>
+                )}
+            </form>
 
             <Separator />
 
             {/* Payment */}
             <div>
                 <h3 className="text-lg font-semibold mb-4">Payment</h3>
+                {!isAddressConfirmed && (
+                    <p className="text-sm text-muted-foreground text-center">Please confirm your address above to enable payment.</p>
+                )}
                 <div ref={googlePayButtonContainer} id="google-pay-button-container" className="flex justify-center items-center h-14">
-                   {/* Google Pay button will be inserted here */}
-                   <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                   {isAddressConfirmed && <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />}
                 </div>
             </div>
           </div>
-          </form>
+          
         </ScrollArea>
         <SheetFooter className="px-6 py-4 border-t bg-background">
           <p className="text-xs text-muted-foreground text-center">
