@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -15,11 +16,11 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCart } from '@/hooks/use-cart';
 import type { ReactNode } from 'react';
-import { useFormState, useFormStatus } from 'react-dom';
+import { useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
 import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mail, CheckCircle } from 'lucide-react';
 import { Separator } from './ui/separator';
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useActionState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderConfirmation } from './order-confirmation';
 import type { OrderDetails } from '@/types';
@@ -52,7 +53,7 @@ function SubmitButton() {
 export function CheckoutSheet({ children }: { children: ReactNode }) {
   const { items, totalPrice, clearCart } = useCart();
   const getDeliveryEstimateWithCart = getDeliveryEstimate.bind(null, items);
-  const [state, formAction] = useFormState(getDeliveryEstimateWithCart, initialState);
+  const [state, formAction] = useActionState(getDeliveryEstimateWithCart, initialState);
   const [googlePayClient, setGooglePayClient] = useState<google.payments.api.PaymentsClient | null>(null);
   const { toast } = useToast();
   const googlePayButtonContainer = useRef<HTMLDivElement>(null);
@@ -340,3 +341,5 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    
