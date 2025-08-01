@@ -3,7 +3,7 @@
 
 import type {Product} from '@/types';
 import Image from 'next/image';
-import {useState} from 'react';
+import {useState, useRef, useEffect} from 'react';
 import {Button} from '@/components/ui/button';
 import {Card, CardContent, CardFooter, CardHeader, CardTitle} from '@/components/ui/card';
 import {useCart} from '@/hooks/use-cart';
@@ -19,6 +19,12 @@ export default function ProductCard({product}: ProductCardProps) {
   const [quantity, setQuantity] = useState(1);
   const {addItem} = useCart();
   const {toast} = useToast();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    // Pre-load the audio element on the client side.
+    audioRef.current = new Audio('https://actions.google.com/sounds/v1/coins/coin_drop.ogg');
+  }, []);
 
   const handleAddToCart = () => {
     addItem(product, quantity);
@@ -37,8 +43,21 @@ export default function ProductCard({product}: ProductCardProps) {
     });
   };
 
+  const playSound = () => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch(error => {
+        // Autoplay was prevented.
+        console.error("Audio playback failed:", error);
+      });
+    }
+  };
+
   return (
-    <Card className="flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
+    <Card 
+      className="flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
+      onMouseEnter={playSound}
+    >
       <CardHeader className="p-0">
         <div className="aspect-square relative cursor-pointer" onClick={handleImageClick}>
           <Image
