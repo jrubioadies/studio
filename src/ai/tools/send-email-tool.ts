@@ -40,7 +40,7 @@ export const sendEmailTool = ai.defineTool(
         html: input.html,
       });
       console.log(`Email sent successfully to ${input.to}`);
-    } catch (error)_
+    } catch (error) {
       console.error('Failed to send email:', error);
       // Re-throw the error to let the flow know something went wrong
       throw new Error(`Failed to send email to ${input.to}`);
