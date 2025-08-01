@@ -17,7 +17,7 @@ import { useCart } from '@/hooks/use-cart';
 import type { ReactNode } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
-import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mail } from 'lucide-react';
+import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mail, CheckCircle } from 'lucide-react';
 import { Separator } from './ui/separator';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -211,6 +211,18 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                 )}
                 <SubmitButton />
               </div>
+              
+              {state.message === 'Success' && state.mapUrl && (
+                  <div className="mt-4 p-4 rounded-lg bg-green-500/10 border border-green-500/30">
+                    <div className="flex items-center gap-3">
+                        <CheckCircle className="h-5 w-5 text-green-500" />
+                        <p className="text-sm font-semibold text-green-700">
+                          Se ha enviado un correo confirmando la dirección.
+                        </p>
+                    </div>
+                  </div>
+              )}
+
               {state.mapUrl && (
                 <div className="mt-4 space-y-4">
                   <div className="rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
@@ -225,6 +237,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                   </div>
                 </div>
               )}
+
                {state.message && !state.mapUrl && state.message !== "Success" && (
                  <div className="mt-4 p-4 rounded-lg bg-destructive/10">
                     <p className="text-sm font-semibold text-destructive">{state.message}</p>
