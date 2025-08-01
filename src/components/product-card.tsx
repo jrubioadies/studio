@@ -26,23 +26,6 @@ export default function ProductCard({product}: ProductCardProps) {
     audioRef.current = new Audio('https://actions.google.com/sounds/v1/coins/coin_drop.ogg');
   }, []);
 
-  const handleAddToCart = () => {
-    addItem(product, quantity);
-    toast({
-      title: 'Added to cart',
-      description: `${quantity} x ${product.name} added to your cart.`,
-    });
-    setQuantity(1);
-  };
-  
-  const handleImageClick = () => {
-    addItem(product, 1);
-    toast({
-      title: 'Added to cart',
-      description: `1 x ${product.name} added to your cart.`,
-    });
-  };
-
   const playSound = () => {
     if (audioRef.current) {
       audioRef.current.currentTime = 0;
@@ -53,10 +36,28 @@ export default function ProductCard({product}: ProductCardProps) {
     }
   };
 
+  const handleAddToCart = () => {
+    playSound();
+    addItem(product, quantity);
+    toast({
+      title: 'Added to cart',
+      description: `${quantity} x ${product.name} added to your cart.`,
+    });
+    setQuantity(1);
+  };
+  
+  const handleImageClick = () => {
+    playSound();
+    addItem(product, 1);
+    toast({
+      title: 'Added to cart',
+      description: `1 x ${product.name} added to your cart.`,
+    });
+  };
+
   return (
     <Card 
       className="flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1"
-      onMouseEnter={playSound}
     >
       <CardHeader className="p-0">
         <div className="aspect-square relative cursor-pointer" onClick={handleImageClick}>
