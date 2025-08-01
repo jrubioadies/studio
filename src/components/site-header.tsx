@@ -1,6 +1,7 @@
-import {Package} from 'lucide-react';
+import {Package, User} from 'lucide-react';
 import {CartSheet} from './cart-sheet';
 import { AdminSheet } from './admin-sheet';
+import { ProfileSheet } from './profile-sheet';
 
 export default function SiteHeader() {
   return (
@@ -16,6 +17,7 @@ export default function SiteHeader() {
         </div>
         <div className="flex flex-1 items-center justify-end space-x-2">
           <nav className="flex items-center space-x-1">
+            <ProfileSheet />
             <AdminSheet />
             <CartSheet />
           </nav>
