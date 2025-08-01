@@ -3,7 +3,7 @@
 import type { OrderDetails } from '@/types';
 import { Button } from './ui/button';
 import { Separator } from './ui/separator';
-import { Download } from 'lucide-react';
+import { Download, MailCheck } from 'lucide-react';
 
 interface OrderConfirmationProps {
     order: OrderDetails;
@@ -46,6 +46,15 @@ export function OrderConfirmation({ order }: OrderConfirmationProps) {
             <div className="text-center">
                 <h2 className="text-xl font-semibold">Receipt: {order.ticketNumber}</h2>
                 <p className="text-sm text-muted-foreground">{order.purchaseDate.toLocaleString()}</p>
+            </div>
+
+             <div className="p-4 rounded-lg bg-green-500/10 border border-green-500/30">
+                <div className="flex items-center gap-3">
+                    <MailCheck className="h-5 w-5 text-green-500" />
+                    <p className="text-sm font-semibold text-green-700">
+                        A receipt has been sent to {order.contactInfo}.
+                    </p>
+                </div>
             </div>
             
             <div className="p-4 border rounded-lg bg-card space-y-3">

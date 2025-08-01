@@ -23,6 +23,7 @@ import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderConfirmation } from './order-confirmation';
 import type { OrderDetails } from '@/types';
+import { sendReceipt } from '@/ai/flows/send-receipt-flow';
 
 
 const initialState = {
@@ -55,16 +56,12 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
   const [googlePayClient, setGooglePayClient] = useState<google.payments.api.PaymentsClient | null>(null);
   const { toast } = useToast();
   const googlePayButtonContainer = useRef<HTMLDivElement>(null);
+  const paymentSectionRef = useRef<HTMLDivElement>(null);
   const [isAddressConfirmed, setAddressConfirmed] = useState(false);
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
 
 
-  const onPaymentSuccess = useCallback(() => {
-    toast({
-      title: 'Payment Successful!',
-      description: 'Your order has been placed.',
-      variant: 'default'
-    });
+  const onPaymentSuccess = useCallback(async () => {
     
     const ticketNumber = `BBD-${Date.now().toString().slice(-6)}`;
     const purchaseDate = new Date();
@@ -72,7 +69,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     const iva = subtotal * 0.21;
     const total = subtotal + iva;
 
-    setOrderDetails({
+    const newOrderDetails: OrderDetails = {
         ticketNumber,
         purchaseDate,
         items,
@@ -80,7 +77,25 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
         iva,
         total,
         contactInfo: state.contactInfo || '',
-    });
+    };
+    
+    setOrderDetails(newOrderDetails);
+
+    try {
+        await sendReceipt(newOrderDetails);
+        toast({
+            title: 'Payment Successful!',
+            description: `A receipt has been sent to ${newOrderDetails.contactInfo}.`,
+            variant: 'default'
+        });
+    } catch (error) {
+        console.error('Failed to send receipt:', error);
+        toast({
+            title: 'Payment Successful!',
+            description: 'Your order has been placed, but we failed to send the receipt.',
+            variant: 'default'
+        });
+    }
 
     clearCart();
   }, [toast, clearCart, items, totalPrice, state.contactInfo]);
@@ -173,6 +188,9 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (state.message === 'Success' && state.mapUrl) {
       setAddressConfirmed(true);
+      setTimeout(() => {
+        paymentSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 100);
     } else {
       setAddressConfirmed(false);
     }
@@ -301,7 +319,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
             <Separator />
 
             {/* Payment */}
-            <div>
+            <div ref={paymentSectionRef}>
                 <h3 className="text-lg font-semibold mb-4">Pago</h3>
                 {!isAddressConfirmed && (
                     <p className="text-sm text-muted-foreground text-center">Por favor, confirma tu dirección arriba para habilitar el pago.</p>
