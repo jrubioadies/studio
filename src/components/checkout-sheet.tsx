@@ -12,14 +12,13 @@ import {
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCart } from '@/hooks/use-cart';
 import type { ReactNode } from 'react';
 import { useActionState, useEffect, useState, useCallback, useRef } from 'react';
 import { useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
-import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mail, CheckCircle } from 'lucide-react';
+import { Loader2, MapPin, Sparkles, Mail, CheckCircle } from 'lucide-react';
 import { Separator } from './ui/separator';
 import React from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -51,14 +50,11 @@ function SubmitButton() {
 }
 
 interface CheckoutFormProps {
-    items: CartItem[];
-    totalPrice: number;
     onAddressConfirmed: (mapUrl: string, contactInfo: string) => void;
 }
 
-function CheckoutForm({ items, totalPrice, onAddressConfirmed }: CheckoutFormProps) {
-    const getDeliveryEstimateWithCart = getDeliveryEstimate.bind(null, items);
-    const [state, formAction] = useActionState(getDeliveryEstimateWithCart, initialState);
+function CheckoutForm({ onAddressConfirmed }: CheckoutFormProps) {
+    const [state, formAction] = useActionState(getDeliveryEstimate, initialState);
     
     useEffect(() => {
         if (state.message === 'Success' && state.mapUrl && state.contactInfo) {
@@ -131,7 +127,7 @@ interface CheckoutSheetProps {
 }
 
 export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps) {
-  const { items, totalPrice } = useCart();
+  const { items, totalPrice, clearCart } = useCart();
   const [googlePayClient, setGooglePayClient] = useState<google.payments.api.PaymentsClient | null>(null);
   const { toast } = useToast();
   const googlePayButtonContainer = useRef<HTMLDivElement>(null);
@@ -167,7 +163,8 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
     
     // Pass order details to parent and close the sheet
     onPaymentSuccess(newOrderDetails);
-    setIsSheetOpen(false);
+    setIsSheetOpen(false); // Close the checkout sheet
+    clearCart(); // Clear cart after successful payment
         
     // Send receipt in the background
     try {
@@ -189,7 +186,7 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
             variant: 'destructive'
         });
     }
-  }, [toast, items, totalPrice, confirmedContact, onPaymentSuccess]);
+  }, [toast, items, totalPrice, confirmedContact, onPaymentSuccess, clearCart]);
 
 
   useEffect(() => {
@@ -277,12 +274,20 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
   }, [googlePayClient, totalPrice, handlePayment, toast, isAddressConfirmed]);
 
   useEffect(() => {
+    // Reset state when sheet opens
+    if (isSheetOpen) {
+      setAddressConfirmed(false);
+      setConfirmedContact('');
+    }
+  }, [isSheetOpen]);
+
+  useEffect(() => {
     createGooglePayButton();
   }, [createGooglePayButton]);
 
   return (
     <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
-      <SheetTrigger asChild onClick={() => setIsSheetOpen(true)}>{children}</SheetTrigger>
+      <SheetTrigger asChild>{children}</SheetTrigger>
       <SheetContent className="w-full sm:max-w-2xl flex flex-col">
         <SheetHeader className="px-6 pt-6">
           <SheetTitle className="text-2xl font-headline">Checkout</SheetTitle>
@@ -321,7 +326,11 @@ export function CheckoutSheet({ children, onPaymentSuccess }: CheckoutSheetProps
 
             <Separator />
             
-            <CheckoutForm items={items} totalPrice={totalPrice} onAddressConfirmed={handleAddressConfirmed} />
+            {items.length > 0 ? (
+                <CheckoutForm onAddressConfirmed={handleAddressConfirmed} />
+            ) : (
+                <p className="text-sm text-muted-foreground text-center">Añade productos a tu cesta para continuar.</p>
+            )}
 
             <Separator />
 

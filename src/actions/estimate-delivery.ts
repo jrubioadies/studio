@@ -1,7 +1,7 @@
+
 'use server';
 
 import {z} from 'zod';
-import type {CartItem} from '@/types';
 
 const schema = z.object({
   deliveryAddress: z
@@ -22,7 +22,6 @@ export type FormState = {
 };
 
 export async function getDeliveryEstimate(
-  cartItems: CartItem[],
   prevState: FormState,
   formData: FormData
 ): Promise<FormState> {
@@ -38,12 +37,6 @@ export async function getDeliveryEstimate(
     };
   }
 
-  if (cartItems.length === 0) {
-    return {
-      message: 'Your cart is empty. Please add items before estimating delivery.',
-    };
-  }
-  
   const storeAddress = "Calle comunidad de madrid 70, Boadilla del Monte";
   const destinationAddress = validatedFields.data.deliveryAddress;
   
