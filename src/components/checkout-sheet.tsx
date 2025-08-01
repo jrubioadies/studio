@@ -7,7 +7,8 @@ import {
   SheetHeader,
   SheetTitle,
   SheetDescription,
-  SheetFooter
+  SheetFooter,
+  SheetTrigger,
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -338,5 +339,3 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
-    
