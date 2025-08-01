@@ -8,13 +8,13 @@ import { getAuth } from "firebase/auth";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  "apiKey": "mock-api-key",
-  "authDomain": "mock-auth-domain",
-  "projectId": "mock-project-id",
-  "storageBucket": "mock-storage-bucket",
-  "messagingSenderId": "mock-messaging-sender-id",
-  "appId": "mock-app-id",
-  "measurementId": "mock-measurement-id"
+  "apiKey": "YOUR_API_KEY",
+  "authDomain": "boadillaboxdelivery.firebaseapp.com",
+  "projectId": "boadillaboxdelivery",
+  "storageBucket": "boadillaboxdelivery.appspot.com",
+  "messagingSenderId": "651381373587",
+  "appId": "1:651381373587:web:c4eea2195f4e664f6b0b5d",
+  "measurementId": "G-L0B25Z22V7"
 };
 
 
