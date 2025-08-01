@@ -8,7 +8,7 @@ import { getAuth } from "firebase/auth";
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  "apiKey": "YOUR_API_KEY",
+  "apiKey": "AIzaSyCbJKJ9qu6P1u8Fo1YRB9huAwk_hhVpLrM",
   "authDomain": "boadillaboxdelivery.firebaseapp.com",
   "projectId": "boadillaboxdelivery",
   "storageBucket": "boadillaboxdelivery.appspot.com",
