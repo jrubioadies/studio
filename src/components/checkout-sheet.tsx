@@ -17,7 +17,7 @@ import { useCart } from '@/hooks/use-cart';
 import type { ReactNode } from 'react';
 import { useFormState, useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
-import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock } from 'lucide-react';
+import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mail } from 'lucide-react';
 import { Separator } from './ui/separator';
 import React, { useEffect, useState, useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
@@ -205,6 +205,12 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                         src={state.mapUrl}>
                       </iframe>
                   </div>
+                  {state.travelTime && (
+                    <div className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground bg-secondary p-3 rounded-lg">
+                      <Clock className="h-4 w-4" />
+                      <span>Estimated delivery time: <b>{state.travelTime} minutes</b></span>
+                    </div>
+                  )}
                 </div>
               )}
                {state.message && !state.mapUrl && state.message !== "Success" && (
@@ -212,6 +218,17 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                     <p className="text-sm font-semibold text-destructive">{state.message}</p>
                 </div>
                )}
+            </div>
+
+            <Separator />
+
+            {/* Contact Info */}
+            <div>
+              <h3 className="text-lg font-semibold mb-4">Contact Information</h3>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                  <Input name="contactInfo" placeholder="Email or phone number for confirmation" className="pl-10" required />
+                </div>
             </div>
 
             <Separator />
