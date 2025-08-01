@@ -18,8 +18,15 @@ import {useState} from 'react';
 import {CheckoutSheet} from './checkout-sheet';
 
 export function CartSheet() {
-  const {items, totalItems, totalPrice, updateItemQuantity, removeItem, isInitialized} =
-    useCart();
+  const {
+    items,
+    totalItems,
+    totalPrice,
+    updateItemQuantity,
+    removeItem,
+    isInitialized,
+    clearCart,
+  } = useCart();
   const [isCheckoutOpen, setCheckoutOpen] = useState(false);
 
   return (
@@ -36,8 +43,14 @@ export function CartSheet() {
         </Button>
       </SheetTrigger>
       <SheetContent className="flex w-full flex-col pr-0 sm:max-w-lg">
-        <SheetHeader className="px-6">
+        <SheetHeader className="px-6 flex flex-row justify-between items-center">
           <SheetTitle>Shopping Cart ({totalItems})</SheetTitle>
+          {isInitialized && items.length > 0 && (
+            <Button variant="outline" size="sm" onClick={() => clearCart()}>
+              <Trash2 className="h-4 w-4 mr-2" />
+              Clear Cart
+            </Button>
+          )}
         </SheetHeader>
         <div className="flex-1 overflow-y-auto">
           {isInitialized && items.length > 0 ? (
