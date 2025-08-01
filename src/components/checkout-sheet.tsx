@@ -214,8 +214,8 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
         
         <div className="px-6 py-4 space-y-8">
             {/* Order Summary */}
-            <div>
-              <h3 className="text-lg font-semibold mb-4">Order Summary</h3>
+            <div className="p-4 border rounded-lg bg-card space-y-3">
+              <h3 className="text-lg font-semibold mb-4">Resumen del pedido</h3>
               <div className="space-y-3">
                 {items.map(item => (
                   <div key={item.product.id} className="flex justify-between items-center text-sm">
@@ -245,11 +245,11 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
              <form action={formAction} className="space-y-8">
                 {/* Contact & Delivery */}
                 <div>
-                <h3 className="text-lg font-semibold mb-4">Contact & Delivery</h3>
+                <h3 className="text-lg font-semibold mb-4">Información de Contacto y Envío</h3>
                     <div className="space-y-4">
                         <div className="relative">
                             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input name="contactInfo" placeholder="Email or phone for confirmation" className="pl-10" required />
+                            <Input name="contactInfo" placeholder="Email o teléfono para confirmación" className="pl-10" required />
                              {state.errors?.contactInfo && (
                                 <p className="text-sm text-destructive mt-1">{state.errors.contactInfo[0]}</p>
                             )}
@@ -302,9 +302,9 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
 
             {/* Payment */}
             <div>
-                <h3 className="text-lg font-semibold mb-4">Payment</h3>
+                <h3 className="text-lg font-semibold mb-4">Pago</h3>
                 {!isAddressConfirmed && (
-                    <p className="text-sm text-muted-foreground text-center">Please confirm your address above to enable payment.</p>
+                    <p className="text-sm text-muted-foreground text-center">Por favor, confirma tu dirección arriba para habilitar el pago.</p>
                 )}
                 <div ref={googlePayButtonContainer} id="google-pay-button-container" className="flex justify-center items-center h-14">
                    {isAddressConfirmed && <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />}
@@ -315,7 +315,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
         </ScrollArea>
         <SheetFooter className="px-6 py-4 border-t bg-background">
           <p className="text-xs text-muted-foreground text-center">
-            You are in a test environment. No real money will be charged.
+            Estás en un entorno de pruebas. No se cargará dinero real.
           </p>
         </SheetFooter>
       </SheetContent>
