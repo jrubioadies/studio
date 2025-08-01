@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Sheet,
   SheetContent,
@@ -12,8 +12,7 @@ import {
   SheetFooter
 } from '@/components/ui/sheet';
 import { Button } from '@/components/ui/button';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { User, LogIn, LogOut, Package, History } from 'lucide-react';
+import { User as UserIcon, LogIn, LogOut, Package, History } from 'lucide-react';
 import {
   Accordion,
   AccordionContent,
@@ -23,6 +22,8 @@ import {
 import type { OrderDetails } from '@/types';
 import { products } from '@/lib/products';
 import { Separator } from './ui/separator';
+import { auth } from '@/lib/firebase';
+import { GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged, type User } from "firebase/auth";
 
 const mockOrders: OrderDetails[] = [
     {
@@ -52,27 +53,52 @@ const mockOrders: OrderDetails[] = [
 
 
 export function ProfileSheet() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+    });
+    return () => unsubscribe();
+  }, []);
+
+  const handleGoogleLogin = async () => {
+    const provider = new GoogleAuthProvider();
+    try {
+      await signInWithPopup(auth, provider);
+    } catch (error) {
+      console.error("Error during Google sign-in:", error);
+    }
+  };
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+    } catch (error) {
+      console.error("Error during sign-out:", error);
+    }
+  };
+
 
   return (
     <Sheet>
       <SheetTrigger asChild>
         <Button variant="outline" size="icon">
-          <User className="h-5 w-5" />
+          <UserIcon className="h-5 w-5" />
           <span className="sr-only">Open Profile</span>
         </Button>
       </SheetTrigger>
       <SheetContent className="w-full sm:max-w-md flex flex-col">
         <SheetHeader className="px-6 pt-6">
           <SheetTitle className="text-2xl font-headline">
-            {isLoggedIn ? 'My Profile' : 'Login'}
+            {user ? `Welcome, ${user.displayName?.split(' ')[0]}` : 'Login'}
           </SheetTitle>
            <SheetDescription>
-            {isLoggedIn ? 'View your order history and manage your account.' : 'Log in to see your order history.'}
+            {user ? 'View your order history and manage your account.' : 'Log in to see your order history.'}
           </SheetDescription>
         </SheetHeader>
         <div className="flex-1 overflow-y-auto p-6">
-            {isLoggedIn ? (
+            {user ? (
                 <div>
                     <h3 className="text-lg font-semibold mb-4 flex items-center"><History className="mr-2 h-5 w-5"/>Order History</h3>
                      <Accordion type="single" collapsible className="w-full">
@@ -115,21 +141,21 @@ export function ProfileSheet() {
                     </div>
                     <h3 className="text-xl font-semibold">Track your orders</h3>
                     <p className="text-muted-foreground">
-                        Log in to see your past purchases and their status.
+                        Log in with your Google account to see past purchases.
                     </p>
                 </div>
             )}
         </div>
         <SheetFooter className="px-6 py-4 border-t bg-background">
-            {isLoggedIn ? (
-                <Button variant="outline" className="w-full" onClick={() => setIsLoggedIn(false)}>
+            {user ? (
+                <Button variant="outline" className="w-full" onClick={handleLogout}>
                     <LogOut className="mr-2 h-4 w-4" />
                     Log Out
                 </Button>
             ) : (
-                <Button className="w-full" onClick={() => setIsLoggedIn(true)}>
+                <Button className="w-full" onClick={handleGoogleLogin}>
                     <LogIn className="mr-2 h-4 w-4" />
-                    Log In (Simulated)
+                    Sign in with Google
                 </Button>
             )}
         </SheetFooter>
