@@ -28,11 +28,19 @@ export default function ProductCard({product}: ProductCardProps) {
     });
     setQuantity(1);
   };
+  
+  const handleImageClick = () => {
+    addItem(product, 1);
+    toast({
+      title: 'Added to cart',
+      description: `1 x ${product.name} added to your cart.`,
+    });
+  };
 
   return (
     <Card className="flex flex-col overflow-hidden transition-all duration-300 hover:shadow-lg hover:-translate-y-1">
       <CardHeader className="p-0">
-        <div className="aspect-square relative">
+        <div className="aspect-square relative cursor-pointer" onClick={handleImageClick}>
           <Image
             src={product.image}
             alt={product.name}
