@@ -108,14 +108,6 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                         src={state.mapUrl}>
                       </iframe>
                   </div>
-                   {state.travelTime && (
-                    <div className="flex items-center justify-center p-3 rounded-lg bg-secondary text-secondary-foreground">
-                      <Clock className="mr-3 h-5 w-5 text-primary" />
-                      <p className="text-sm font-medium">
-                        Estimated Delivery Time: <span className="font-bold text-primary">{state.travelTime} minutes</span>
-                      </p>
-                    </div>
-                  )}
                 </div>
               )}
                {state.message && !state.mapUrl && state.message !== "Success" && (

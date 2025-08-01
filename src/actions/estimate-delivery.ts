@@ -2,7 +2,6 @@
 
 import {z} from 'zod';
 import type {CartItem} from '@/types';
-import { getTravelTime } from '@/services/traffic-service';
 
 const schema = z.object({
   deliveryAddress: z
@@ -42,7 +41,6 @@ export async function getDeliveryEstimate(
   }
   
   const storeAddress = "Calle comunidad de madrid 70, Boadilla del Monte";
-  const displayOrigin = "Boxes Boadilla";
   const destinationAddress = validatedFields.data.deliveryAddress;
   
   const apiKey = process.env.GOOGLE_MAPS_API_KEY;
@@ -53,9 +51,7 @@ export async function getDeliveryEstimate(
     }
   }
 
-  const travelTime = await getTravelTime(storeAddress, destinationAddress);
-
   const mapUrl = `https://www.google.com/maps/embed/v1/directions?key=${apiKey}&origin=${encodeURIComponent(storeAddress)}&destination=${encodeURIComponent(destinationAddress)}`;
 
-  return { message: 'Success', mapUrl, travelTime };
+  return { message: 'Success', mapUrl };
 }
