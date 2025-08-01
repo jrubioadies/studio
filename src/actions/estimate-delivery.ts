@@ -42,8 +42,13 @@ export async function getDeliveryEstimate(
   const storeAddress = "Calle comunidad de madrid 70, Boadilla del Monte";
   const destinationAddress = validatedFields.data.deliveryAddress;
   
-  // IMPORTANT: You need to replace YOUR_GOOGLE_MAPS_API_KEY with your actual Google Maps API key.
-  const apiKey = process.env.GOOGLE_MAPS_API_KEY || 'YOUR_GOOGLE_MAPS_API_KEY';
+  const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+
+  if (!apiKey) {
+    return {
+        message: "Google Maps API key is not configured. Please contact support."
+    }
+  }
 
   const mapUrl = `https://www.google.com/maps/embed/v1/directions?key=${apiKey}&origin=${encodeURIComponent(storeAddress)}&destination=${encodeURIComponent(destinationAddress)}`;
 
