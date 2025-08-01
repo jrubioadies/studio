@@ -34,7 +34,7 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
         ];
 
         const ticketText = ticketLines.join('\n');
-        const blob = new Blob([ticketText], { type: 'text/plain;charset=utf-t' });
+        const blob = new Blob([ticketText], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
@@ -43,10 +43,11 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
+        onClose(); // Close the sheet after download starts
     };
 
     return (
-       <Sheet open={true} onOpenChange={(open) => !open && onClose()}>
+       <Sheet open={true} onOpenChange={(open) => { if(!open) onClose() }}>
         <SheetContent className="w-full sm:max-w-2xl flex flex-col">
             <SheetHeader className="px-6 pt-6">
                 <SheetTitle className="text-2xl font-headline">Order Confirmed!</SheetTitle>
@@ -93,17 +94,18 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
                             <span>${order.total.toFixed(2)}</span>
                         </div>
                     </div>
-
-                    <Button onClick={handleDownload} className="w-full">
-                        <Download className="mr-2 h-4 w-4" />
-                        Download Receipt
-                    </Button>
                 </div>
             </ScrollArea>
-            <SheetFooter className="px-6 py-4 border-t bg-background">
-                <Button className="w-full" onClick={onClose}>OK</Button>
+            <SheetFooter className="px-6 py-4 border-t bg-background flex flex-row gap-4">
+                <Button onClick={handleDownload} className="w-full">
+                    <Download className="mr-2 h-4 w-4" />
+                    Download Receipt
+                </Button>
+                <Button variant="outline" className="w-full" onClick={onClose}>OK</Button>
             </SheetFooter>
         </SheetContent>
       </Sheet>
     );
 }
+
+    

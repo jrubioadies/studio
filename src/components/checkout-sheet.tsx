@@ -81,25 +81,35 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
         contactInfo: state.contactInfo || '',
     };
     
+    // Set order details to show confirmation immediately
     setOrderDetails(newOrderDetails);
+    
+    // Close the checkout sheet
+    setIsSheetOpen(false);
+    
+    // Clear cart in the background
+    clearCart();
 
+    // Send receipt in the background
     try {
-        await sendReceipt(newOrderDetails);
-        toast({
-            title: 'Payment Successful!',
-            description: `A receipt has been sent to ${newOrderDetails.contactInfo}.`,
-            variant: 'default'
-        });
+        const result = await sendReceipt(newOrderDetails);
+        if (result.success) {
+            toast({
+                title: 'Receipt Sent!',
+                description: `A confirmation has been sent to ${newOrderDetails.contactInfo}.`,
+                variant: 'default'
+            });
+        } else {
+             throw new Error(result.message);
+        }
     } catch (error) {
         console.error('Failed to send receipt:', error);
         toast({
-            title: 'Payment Successful!',
-            description: 'Your order has been placed, but we failed to send the receipt.',
-            variant: 'default'
+            title: 'Receipt Failed',
+            description: 'Your order was placed, but we could not send the receipt email.',
+            variant: 'destructive'
         });
     }
-
-    clearCart();
   }, [toast, clearCart, items, totalPrice, state.contactInfo]);
 
 
@@ -202,12 +212,6 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     createGooglePayButton();
   }, [createGooglePayButton, isAddressConfirmed]);
 
-  useEffect(() => {
-    if (orderDetails) {
-      setIsSheetOpen(false); // Close checkout sheet
-    }
-  }, [orderDetails]);
-
   if(orderDetails) {
     return (
         <OrderConfirmation 
@@ -287,7 +291,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                         <div className="flex items-center gap-3">
                             <CheckCircle className="h-5 w-5 text-green-500" />
                             <p className="text-sm font-semibold text-green-700">
-                              Se ha enviado un correo a {state.contactInfo} confirmando la dirección.
+                              Dirección confirmada. Puede proceder al pago.
                             </p>
                         </div>
                     </div>
@@ -339,3 +343,5 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
+
+    
