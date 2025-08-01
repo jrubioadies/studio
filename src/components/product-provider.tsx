@@ -16,9 +16,10 @@ type ProductAction =
 const productReducer = (state: ProductState, action: ProductAction): ProductState => {
   switch (action.type) {
     case 'SET_PRODUCTS':
-      return { products: action.payload };
+      return { ...state, products: action.payload };
     case 'UPDATE_PRODUCT':
       return {
+        ...state,
         products: state.products.map(p =>
           p.id === action.payload.id ? { ...p, ...action.payload.data } : p
         ),
@@ -44,7 +45,13 @@ export function ProductProvider({ children }: { children: ReactNode }) {
     try {
       const storedProducts = localStorage.getItem('products');
       if (storedProducts) {
-        dispatch({ type: 'SET_PRODUCTS', payload: JSON.parse(storedProducts) });
+        // Ensure we are parsing the array out of the stored state object
+        const parsedState = JSON.parse(storedProducts);
+        if(Array.isArray(parsedState.products)) {
+          dispatch({ type: 'SET_PRODUCTS', payload: parsedState.products });
+        } else if (Array.isArray(parsedState)) { // Legacy support for old format
+           dispatch({ type: 'SET_PRODUCTS', payload: parsedState });
+        }
       }
     } catch (error) {
       console.error('Could not load products from localStorage', error);
@@ -56,6 +63,7 @@ export function ProductProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isInitialized) {
       try {
+        // Save the entire state object
         localStorage.setItem('products', JSON.stringify(state));
       } catch (error) {
         console.error('Could not save products to localStorage', error);
