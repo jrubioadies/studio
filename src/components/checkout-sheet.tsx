@@ -20,7 +20,8 @@ import { useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
 import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mail, CheckCircle } from 'lucide-react';
 import { Separator } from './ui/separator';
-import React, { useEffect, useState, useCallback, useRef, useActionState } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useActionState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderConfirmation } from './order-confirmation';
 import type { OrderDetails } from '@/types';
@@ -203,7 +204,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
 
   if(orderDetails) {
     return (
-      <Sheet open={true} onOpenChange={() => setOrderDetails(null)}>
+      <Sheet open={true}>
         <SheetContent className="w-full sm:max-w-2xl flex flex-col">
             <SheetHeader className="px-6 pt-6">
                 <SheetTitle className="text-2xl font-headline">Order Confirmed!</SheetTitle>
@@ -214,6 +215,9 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
             <ScrollArea className="flex-1">
                 <OrderConfirmation order={orderDetails} />
             </ScrollArea>
+            <SheetFooter className="px-6 py-4 border-t bg-background">
+                <Button className="w-full" onClick={() => setOrderDetails(null)}>OK</Button>
+            </SheetFooter>
         </SheetContent>
       </Sheet>
     )
@@ -341,5 +345,3 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     </Sheet>
   );
 }
-
-    
