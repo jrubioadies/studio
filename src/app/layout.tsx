@@ -3,6 +3,7 @@ import './globals.css';
 import {CartProvider} from '@/components/cart-provider';
 import {Toaster} from '@/components/ui/toaster';
 import {cn} from '@/lib/utils';
+import Script from 'next/script';
 
 export const metadata: Metadata = {
   title: 'Boadilla Box Delivery',
@@ -29,6 +30,7 @@ export default function RootLayout({
         ></link>
       </head>
       <body className={cn('font-body antialiased min-h-screen')}>
+        <Script src="https://pay.google.com/gp/p/js/pay.js" strategy="lazyOnload" />
         <CartProvider>
           {children}
           <Toaster />

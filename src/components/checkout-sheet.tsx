@@ -19,6 +19,9 @@ import { useFormState, useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
 import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock } from 'lucide-react';
 import { Separator } from './ui/separator';
+import React, { useEffect, useState, useCallback } from 'react';
+import { useToast } from '@/hooks/use-toast';
+
 
 const initialState = {
   message: '',
@@ -44,9 +47,103 @@ function SubmitButton() {
 }
 
 export function CheckoutSheet({ children }: { children: ReactNode }) {
-  const { items, totalPrice } = useCart();
+  const { items, totalPrice, clearCart } = useCart();
   const getDeliveryEstimateWithCart = getDeliveryEstimate.bind(null, items);
   const [state, formAction] = useFormState(getDeliveryEstimateWithCart, initialState);
+  const [googlePayClient, setGooglePayClient] = useState<google.payments.api.PaymentsClient | null>(null);
+  const { toast } = useToast();
+
+  const onPaymentSuccess = useCallback(() => {
+    toast({
+      title: 'Payment Successful!',
+      description: 'Your order has been placed.',
+    });
+    clearCart();
+    // Here you would typically redirect to an order confirmation page
+  }, [toast, clearCart]);
+
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.google) {
+      const client = new window.google.payments.api.PaymentsClient({
+        environment: 'TEST',
+      });
+      setGooglePayClient(client);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!googlePayClient) {
+      return;
+    }
+
+    const baseRequest = {
+      apiVersion: 2,
+      apiVersionMinor: 0,
+    };
+
+    const allowedPaymentMethods = [
+      {
+        type: 'CARD',
+        parameters: {
+          allowedAuthMethods: ['PAN_ONLY', 'CRYPTOGRAM_3DS'],
+          allowedCardNetworks: ['MASTERCARD', 'VISA'],
+        },
+        tokenizationSpecification: {
+          type: 'PAYMENT_GATEWAY',
+          parameters: {
+            gateway: 'example',
+            gatewayMerchantId: 'exampleGatewayMerchantId',
+          },
+        },
+      },
+    ];
+
+    googlePayClient
+      .isReadyToPay(Object.assign({}, baseRequest, { allowedPaymentMethods }))
+      .then(function (response) {
+        if (response.result) {
+          const button = googlePayClient.createButton({
+            onClick: () => {
+              const paymentDataRequest = Object.assign({}, baseRequest);
+              paymentDataRequest.allowedPaymentMethods = allowedPaymentMethods;
+              paymentDataRequest.transactionInfo = {
+                totalPriceStatus: 'FINAL',
+                totalPrice: totalPrice.toFixed(2),
+                currencyCode: 'USD',
+                countryCode: 'US',
+              };
+              paymentDataRequest.merchantInfo = {
+                merchantId: '01234567890123456789',
+                merchantName: 'Boadilla Box Delivery',
+              };
+              googlePayClient.loadPaymentData(paymentDataRequest).then(function(paymentData){
+                // For demo purposes, we'll just log the payment data and simulate success.
+                console.log('Payment successful', paymentData);
+                onPaymentSuccess();
+              }).catch(function(err){
+                 console.error('Payment failed', err);
+                 toast({
+                  variant: "destructive",
+                  title: "Payment Failed",
+                  description: "There was an error processing your payment.",
+                })
+              });
+            },
+            buttonColor: 'default',
+            buttonType: 'pay',
+          });
+          const buttonContainer = document.getElementById('google-pay-button-container');
+          if (buttonContainer) {
+            buttonContainer.innerHTML = '';
+            buttonContainer.appendChild(button);
+          }
+        }
+      })
+      .catch(function (err) {
+        console.error('Error checking Google Pay readiness', err);
+      });
+  }, [googlePayClient, totalPrice, onPaymentSuccess, toast]);
 
   return (
     <Sheet>
@@ -121,34 +218,18 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
 
             {/* Payment */}
             <div>
-                <h3 className="text-lg font-semibold mb-4">Payment Information</h3>
-                <div className="space-y-4">
-                    <div className="relative">
-                        <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Name on Card" className="pl-10" />
-                    </div>
-                    <div className="relative">
-                        <CreditCard className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                        <Input placeholder="Card Number" className="pl-10" />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="relative">
-                            <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input placeholder="MM / YY" className="pl-10" />
-                        </div>
-                        <div className="relative">
-                            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                            <Input placeholder="CVC" className="pl-10" />
-                        </div>
-                    </div>
+                <h3 className="text-lg font-semibold mb-4">Payment</h3>
+                <div id="google-pay-button-container" className="flex justify-center items-center h-14">
+                   {/* Google Pay button will be inserted here */}
+                   <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                 </div>
             </div>
           </div>
         </ScrollArea>
         <SheetFooter className="px-6 py-4 border-t bg-background">
-          <Button size="lg" className="w-full bg-accent hover:bg-accent/90">
-            Pay ${totalPrice.toFixed(2)}
-          </Button>
+          <p className="text-xs text-muted-foreground text-center">
+            You are in a test environment. No real money will be charged.
+          </p>
         </SheetFooter>
       </SheetContent>
     </Sheet>
