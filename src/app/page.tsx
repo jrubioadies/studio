@@ -1,8 +1,11 @@
+'use client';
+
 import ProductCard from '@/components/product-card';
 import SiteHeader from '@/components/site-header';
-import {products} from '@/lib/products';
+import { useProducts } from '@/hooks/use-products';
 
 export default function Home() {
+  const { products } = useProducts();
   return (
     <div className="flex flex-col min-h-screen">
       <SiteHeader />

@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import './globals.css';
 import {CartProvider} from '@/components/cart-provider';
+import {ProductProvider} from '@/components/product-provider';
 import {Toaster} from '@/components/ui/toaster';
 import {cn} from '@/lib/utils';
 import Script from 'next/script';
@@ -30,11 +31,16 @@ export default function RootLayout({
         ></link>
       </head>
       <body className={cn('font-body antialiased min-h-screen')}>
-        <Script src="https://pay.google.com/gp/p/js/pay.js" strategy="lazyOnload" />
-        <CartProvider>
-          {children}
-          <Toaster />
-        </CartProvider>
+        <Script
+          src="https://pay.google.com/gp/p/js/pay.js"
+          strategy="lazyOnload"
+        />
+        <ProductProvider>
+          <CartProvider>
+            {children}
+            <Toaster />
+          </CartProvider>
+        </ProductProvider>
       </body>
     </html>
   );
