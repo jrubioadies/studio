@@ -6,6 +6,9 @@ import { useProducts } from '@/hooks/use-products';
 
 export default function Home() {
   const { products } = useProducts();
+  
+  // Filter out products that might not have a valid image URL.
+  const visibleProducts = products.filter(p => p.image && p.image.trim() !== '');
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -22,7 +25,7 @@ export default function Home() {
               </p>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
-              {products.map(product => (
+              {visibleProducts.map(product => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
