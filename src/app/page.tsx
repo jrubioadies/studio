@@ -6,11 +6,6 @@ import { useProducts } from '@/hooks/use-products';
 
 export default function Home() {
   const { products } = useProducts();
-  
-  // Only show products that do not have a placeholder image
-  const visibleProducts = Array.isArray(products) 
-    ? products.filter(p => p.image && !p.image.startsWith('https://placehold.co'))
-    : [];
 
   return (
     <div className="flex flex-col min-h-screen">
@@ -27,7 +22,7 @@ export default function Home() {
               </p>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
-              {visibleProducts.map(product => (
+              {products.map(product => (
                 <ProductCard key={product.id} product={product} />
               ))}
             </div>
