@@ -16,12 +16,11 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCart } from '@/hooks/use-cart';
 import type { ReactNode } from 'react';
-import { useFormStatus } from 'react-dom';
+import { useActionState, useFormStatus } from 'react';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
 import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock, Clock, Mail, CheckCircle } from 'lucide-react';
 import { Separator } from './ui/separator';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useActionState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { OrderConfirmation } from './order-confirmation';
 import type { OrderDetails } from '@/types';
@@ -61,7 +60,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
   const paymentSectionRef = useRef<HTMLDivElement>(null);
   const [isAddressConfirmed, setAddressConfirmed] = useState(false);
   const [orderDetails, setOrderDetails] = useState<OrderDetails | null>(null);
-
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
 
   const onPaymentSuccess = useCallback(async () => {
     
@@ -202,30 +201,24 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     createGooglePayButton();
   }, [createGooglePayButton, isAddressConfirmed]);
 
+  useEffect(() => {
+    if (orderDetails) {
+      setIsSheetOpen(false); // Close checkout sheet
+    }
+  }, [orderDetails]);
+
   if(orderDetails) {
     return (
-      <Sheet open={true}>
-        <SheetContent className="w-full sm:max-w-2xl flex flex-col">
-            <SheetHeader className="px-6 pt-6">
-                <SheetTitle className="text-2xl font-headline">Order Confirmed!</SheetTitle>
-                <SheetDescription>
-                    Thank you for your purchase. Here is your receipt.
-                </SheetDescription>
-            </SheetHeader>
-            <ScrollArea className="flex-1">
-                <OrderConfirmation order={orderDetails} />
-            </ScrollArea>
-            <SheetFooter className="px-6 py-4 border-t bg-background">
-                <Button className="w-full" onClick={() => setOrderDetails(null)}>OK</Button>
-            </SheetFooter>
-        </SheetContent>
-      </Sheet>
-    )
+        <OrderConfirmation 
+            order={orderDetails} 
+            onClose={() => setOrderDetails(null)} 
+        />
+    );
   }
 
   return (
-    <Sheet>
-      <SheetTrigger asChild>{children}</SheetTrigger>
+    <Sheet open={isSheetOpen} onOpenChange={setIsSheetOpen}>
+      <SheetTrigger asChild onClick={() => setIsSheetOpen(true)}>{children}</SheetTrigger>
       <SheetContent className="w-full sm:max-w-2xl flex flex-col">
         <SheetHeader className="px-6 pt-6">
           <SheetTitle className="text-2xl font-headline">Checkout</SheetTitle>
