@@ -83,10 +83,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     
     // Set order details to show confirmation immediately
     setOrderDetails(newOrderDetails);
-    
-    // Close the checkout sheet
-    setIsSheetOpen(false);
-    
+        
     // Clear cart in the background
     clearCart();
 
@@ -216,7 +213,10 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
     return (
         <OrderConfirmation 
             order={orderDetails} 
-            onClose={() => setOrderDetails(null)} 
+            onClose={() => {
+                setOrderDetails(null);
+                setIsSheetOpen(false);
+            }} 
         />
     );
   }

@@ -43,7 +43,6 @@ export function OrderConfirmation({ order, onClose }: OrderConfirmationProps) {
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
-        onClose(); // Close the sheet after download starts
     };
 
     return (
