@@ -55,7 +55,7 @@ export async function getDeliveryEstimate(
 
   const travelTime = await getTravelTime(storeAddress, destinationAddress);
 
-  const mapUrl = `https://www.google.com/maps/embed/v1/directions?key=${apiKey}&origin=${encodeURIComponent(displayOrigin)}&destination=${encodeURIComponent(destinationAddress)}`;
+  const mapUrl = `https://www.google.com/maps/embed/v1/directions?key=${apiKey}&origin=${encodeURIComponent(storeAddress)}&destination=${encodeURIComponent(destinationAddress)}`;
 
   return { message: 'Success', mapUrl, travelTime };
 }
