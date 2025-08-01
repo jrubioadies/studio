@@ -50,7 +50,7 @@ export function CartSheet() {
                         alt={item.product.name}
                         fill
                         className="object-cover"
-                        data-ai-hint="box"
+                        data-ai-hint="chocolate box"
                       />
                     </div>
                     <div className="flex-grow">

@@ -37,7 +37,7 @@ export default function ProductCard({product}: ProductCardProps) {
             alt={product.name}
             fill
             className="object-cover"
-            data-ai-hint="box"
+            data-ai-hint="chocolate box"
           />
            <div className="absolute top-2 right-2 h-6 w-6 rounded-full" style={{backgroundColor: product.colorHex}} />
         </div>
