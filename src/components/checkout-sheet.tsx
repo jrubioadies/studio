@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useCart } from '@/hooks/use-cart';
 import type { ReactNode } from 'react';
-import { useFormState } from 'react-dom';
+import { useFormState, useFormStatus } from 'react-dom';
 import { getDeliveryEstimate } from '@/actions/estimate-delivery';
 import { CreditCard, Loader2, MapPin, Sparkles, User, Calendar, Lock } from 'lucide-react';
 import { Separator } from './ui/separator';
@@ -25,10 +25,20 @@ const initialState = {
 };
 
 function SubmitButton() {
+  const { pending } = useFormStatus();
   return (
-    <Button type="submit" className="w-full">
-      <Sparkles className="mr-2 h-4 w-4" />
-      Estimate Delivery Time
+    <Button type="submit" className="w-full" disabled={pending}>
+      {pending ? (
+        <>
+          <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+          <span>Calculating...</span>
+        </>
+      ) : (
+        <>
+          <Sparkles className="mr-2 h-4 w-4" />
+          <span>Show Delivery Route</span>
+        </>
+      )}
     </Button>
   );
 }
@@ -45,7 +55,7 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
         <SheetHeader className="px-6 pt-6">
           <SheetTitle className="text-2xl font-headline">Checkout</SheetTitle>
           <SheetDescription>
-            Review your order, get a delivery estimate, and complete your purchase.
+            Review your order, check the delivery route, and complete your purchase.
           </SheetDescription>
         </SheetHeader>
         <ScrollArea className="flex-1">
@@ -72,9 +82,9 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
             
             {/* Delivery Estimation */}
             <div>
-              <h3 className="text-lg font-semibold mb-2">Delivery Estimate</h3>
+              <h3 className="text-lg font-semibold mb-2">Delivery Route</h3>
               <p className="text-sm text-muted-foreground mb-4">
-                Enter your address in Boadilla to get a real-time delivery estimate.
+                Enter your address in Boadilla to see the delivery route on the map.
               </p>
               <form action={formAction} className="space-y-4">
                 <div className="relative">
@@ -86,12 +96,19 @@ export function CheckoutSheet({ children }: { children: ReactNode }) {
                 )}
                 <SubmitButton />
               </form>
-              {state.estimatedTime && (
-                <div className="mt-4 p-4 rounded-lg bg-secondary border border-primary/20">
-                    <p className="text-sm font-semibold text-primary">Estimated Arrival: <span className="font-bold">{state.estimatedTime}</span></p>
+              {state.mapUrl && (
+                <div className="mt-4 rounded-lg bg-secondary border border-primary/20 aspect-video overflow-hidden">
+                    <iframe
+                      width="100%"
+                      height="100%"
+                      style={{ border: 0 }}
+                      loading="lazy"
+                      allowFullScreen
+                      src={state.mapUrl}>
+                    </iframe>
                 </div>
               )}
-               {state.message && !state.estimatedTime && state.message !== "Success" && (
+               {state.message && !state.mapUrl && state.message !== "Success" && (
                  <div className="mt-4 p-4 rounded-lg bg-destructive/10">
                     <p className="text-sm font-semibold text-destructive">{state.message}</p>
                 </div>

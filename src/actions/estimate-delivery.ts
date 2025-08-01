@@ -1,7 +1,6 @@
 'use server';
 
 import {z} from 'zod';
-import {estimateDeliveryTime} from '@/ai/flows/estimate-delivery-time';
 import type {CartItem} from '@/types';
 
 const schema = z.object({
@@ -12,7 +11,7 @@ const schema = z.object({
 
 export type FormState = {
   message: string;
-  estimatedTime?: string;
+  mapUrl?: string;
   errors?: {
     deliveryAddress?: string[];
   };
@@ -40,21 +39,13 @@ export async function getDeliveryEstimate(
     };
   }
   
-  const orderSummary = cartItems
-    .map(item => `${item.quantity} x ${item.product.name}`)
-    .join(', ');
+  const storeAddress = "Calle comunidad de madrid 70, Boadilla del Monte";
+  const destinationAddress = validatedFields.data.deliveryAddress;
+  
+  // IMPORTANT: You need to replace YOUR_GOOGLE_MAPS_API_KEY with your actual Google Maps API key.
+  const apiKey = process.env.GOOGLE_MAPS_API_KEY || 'YOUR_GOOGLE_MAPS_API_KEY';
 
-  try {
-    const result = await estimateDeliveryTime({
-      deliveryAddress: validatedFields.data.deliveryAddress,
-      orderSummary: orderSummary,
-    });
-    return {message: 'Success', estimatedTime: result.estimatedTime};
-  } catch (error) {
-    console.error(error);
-    return {
-      message:
-        'An error occurred while estimating delivery time. Please try again.',
-    };
-  }
+  const mapUrl = `https://www.google.com/maps/embed/v1/directions?key=${apiKey}&origin=${encodeURIComponent(storeAddress)}&destination=${encodeURIComponent(destinationAddress)}`;
+
+  return { message: 'Success', mapUrl };
 }
